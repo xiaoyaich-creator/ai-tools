@@ -993,6 +993,19 @@
   .music-platforms span{font-size:12.5px;padding:5px 12px;border-radius:999px;background:var(--panel2);
     border:1px solid var(--line);color:var(--muted);white-space:nowrap}
   .music-platforms span.ok{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 40%,transparent)}
+  .music-quality{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:15px}
+  .music-quality .mq-label{font-size:13.5px;font-weight:800;color:var(--ink);white-space:nowrap}
+  .music-quality .mq-opts{display:flex;flex-wrap:wrap;gap:7px;flex:1 1 auto;min-width:0}
+  .music-quality button{border:1px solid var(--line);background:var(--panel2);color:var(--muted);
+    border-radius:999px;font:inherit;font-size:13.5px;font-weight:700;padding:9px 15px;min-height:42px;
+    cursor:pointer;white-space:nowrap;transition:background .22s,color .22s,border-color .22s,transform .18s}
+  .music-quality button small{font-size:11.5px;font-weight:600;opacity:.78;margin-left:4px}
+  .music-quality button:hover{border-color:var(--accent);color:var(--accent)}
+  .music-quality button:active{transform:scale(.96)}
+  .music-quality button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);
+    box-shadow:0 10px 22px -12px color-mix(in srgb,var(--accent) 80%,transparent)}
+  .music-quality button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .mq-note{flex:1 1 100%;margin:1px 0 0;font-size:12.5px;line-height:1.65;color:var(--muted);overflow-wrap:anywhere}
   .music-row{display:flex;gap:9px;margin-top:16px}
   .music-row input{flex:1 1 auto;min-width:0;height:54px;border:1.5px solid var(--line);border-radius:14px;
     background:var(--panel2);color:var(--ink);font:inherit;font-size:16px;padding:0 15px;outline:none}
@@ -1467,6 +1480,18 @@
     box-shadow:var(--glass-shadow-sm);
     -webkit-backdrop-filter:blur(14px) saturate(1.55);backdrop-filter:blur(14px) saturate(1.55);
   }
+  .music-quality button{
+    background:var(--glass-soft);border:1px solid var(--glass-line);color:var(--muted);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.55),var(--glass-shadow-sm);
+  }
+  .music-quality button.on{
+    background:linear-gradient(135deg,
+      color-mix(in srgb,var(--accent) 86%,white),var(--accent) 58%,
+      color-mix(in srgb,var(--accent) 84%,#7048e8));
+    border-color:rgba(255,255,255,.45);color:var(--accent-ink);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.55),
+      0 12px 24px -14px color-mix(in srgb,var(--accent) 75%,transparent);
+  }
   .music-status.show{animation:statusIn .32s var(--ease-out) both}
   .wm-status{animation:statusIn .32s var(--ease-out) both}
   @keyframes statusIn{from{opacity:0;transform:translateY(7px)}}
@@ -1484,7 +1509,7 @@
   /* 按钮水波纹（JS 生成 .ripple） */
   .cat-card,.backbtn,.gate-submit,.sendbtn,.btn-primary,.btn-ghost,.music-go,
   .wm-go,.wm-paste,.wm-dlsel,.wm-dlone,.song-dl,.gate-refresh,.aisel,
-  .chatpanel-head button{position:relative;overflow:hidden}
+  .music-quality button,.chatpanel-head button{position:relative;overflow:hidden}
   .ripple{
     position:absolute;z-index:0;border-radius:50%;pointer-events:none;
     background:color-mix(in srgb,currentColor 24%,transparent);
@@ -1537,8 +1562,8 @@
     .attach-tray,.returnbar,.attach-chip,.msgs-empty,.music-status.show,
     .wm-status,.ripple{animation:none!important}
     .cat-card,.song,.wm-card,.aiitem,.altrow,.sendbtn,.btn-primary,.btn-ghost,
-    .music-go,.wm-go,.wm-paste,.aisel,.attachbtn,.wm-card img,.song>img{
-      transition:none!important}
+    .music-go,.wm-go,.wm-paste,.aisel,.attachbtn,.wm-card img,.song>img,
+    .music-quality button{transition:none!important}
   }
 </style>
 </head>
@@ -1635,7 +1660,7 @@
       var btn = ev.target && ev.target.closest
         ? ev.target.closest(".cat-card,.backbtn,.gate-submit,.sendbtn,.btn-primary," +
             ".btn-ghost,.music-go,.wm-go,.wm-paste,.wm-dlsel,.wm-dlone,.song-dl," +
-            ".gate-refresh,.aisel,.chatpanel-head button")
+            ".gate-refresh,.aisel,.music-quality button,.chatpanel-head button")
         : null;
       if (!btn || btn.disabled) return;
       var rect = btn.getBoundingClientRect();
@@ -1952,6 +1977,16 @@
         <span class="no">QQ音乐 · 实测暂不可用</span>
         <span class="no">酷狗音乐 · 实测暂不可用</span>
         <span class="no">咪咕音乐 · 实测暂不可用</span>
+      </div>
+      <div class="music-quality" role="group" aria-label="下载音质选择">
+        <span class="mq-label">音质</span>
+        <div class="mq-opts" id="musicQuality">
+          <button type="button" data-q="standard" aria-pressed="false">标准<small>128k</small></button>
+          <button type="button" data-q="high" aria-pressed="false">高品质<small>192k</small></button>
+          <button type="button" data-q="exhigh" class="on" aria-pressed="true">极高<small>320k</small></button>
+          <button type="button" data-q="lossless" aria-pressed="false">无损<small>FLAC</small></button>
+        </div>
+        <p class="mq-note">网易云四档已实测可下载；酷我实测只有标准 128k 能下完整版，高档位选了酷我歌曲也按标准 128k 下载。无损文件较大，一般几十 MB，下载会慢一些。</p>
       </div>
       <div class="music-row">
         <input id="musicInput" type="text" placeholder="搜歌名，如：起风了；或粘贴歌曲链接" autocomplete="off" enterkeyhint="search">
@@ -3732,8 +3767,32 @@ if(!reduceMotion && window.matchMedia &&
   });
 }
 
-/* ---------- 音乐免费下载（网易云 / 酷我实测可用；QQ / 酷狗 / 咪咕实测暂不可用） ---------- */
+/* ---------- 音乐免费下载（网易云 / 酷我实测可用；QQ / 酷狗 / 咪咕实测暂不可用） ----------
+   音质实测（2026-12-30 真实搜歌完整下载验码率）：
+   网易云 Meting 通道 br=128/192/320 为完整 MP3、br=999 为完整 FLAC，四档全通；
+   酷我只有标准 128k 是完整版，192/320 实测降回 128k 或只给 11 秒试听、无损被拒绝，
+   所以酷我歌曲一律按标准 128k，页面上已标注，不放假档位。 */
+var MUSIC_QUALITY = {
+  standard: {label: "标准 128k", br: 128, ext: "mp3"},
+  high:     {label: "高品质 192k", br: 192, ext: "mp3"},
+  exhigh:   {label: "极高 320k", br: 320, ext: "mp3"},
+  lossless: {label: "无损 FLAC", br: 999, ext: "flac"}
+};
+var musicQuality = "exhigh";
+var musicSongs = [];
 var musicBusy = false;
+function musicSongUrl(song){
+  if(song.source === "netease" && song.id)
+    return "https://api.qijieya.cn/meting/?server=netease&type=url&id=" + song.id +
+      "&br=" + MUSIC_QUALITY[musicQuality].br;
+  return song.url;
+}
+function musicSongQualityLabel(song){
+  return song.source === "netease" ? MUSIC_QUALITY[musicQuality].label : "标准 128k";
+}
+function musicSongExt(song){
+  return song.source === "netease" ? MUSIC_QUALITY[musicQuality].ext : "mp3";
+}
 function musicStatus(text, err){
   var el = $("musicStatus");
   el.className = "music-status show" + (err ? " err" : "");
@@ -3741,21 +3800,24 @@ function musicStatus(text, err){
 }
 function musicDownload(song, btn){
   var label = btn.textContent;
+  var url = musicSongUrl(song);
   btn.disabled = true; btn.textContent = "下载中…";
-  wmFetchBlob(song.url).then(function(blob){
-    downloadBlob((song.name + " - " + song.artist).replace(/[\\/:*?"<>|]+/g, "").slice(0, 60) + ".mp3", blob);
+  wmFetchBlob(url).then(function(blob){
+    downloadBlob((song.name + " - " + song.artist).replace(/[\\/:*?"<>|]+/g, "").slice(0, 60) +
+      "." + musicSongExt(song), blob);
     btn.disabled = false; btn.textContent = label;
-    toast("已下载《" + song.name + "》");
+    toast("已下载《" + song.name + "》· " + musicSongQualityLabel(song));
   }, function(){
     btn.disabled = false; btn.textContent = label;
-    window.open(song.url, "_blank", "noopener");
+    window.open(url, "_blank", "noopener");
     toast("已打开歌曲，长按或右键保存");
   });
 }
 function musicRender(songs){
+  musicSongs = songs || [];
   var box = $("musicResults");
   box.innerHTML = "";
-  songs.forEach(function(song){
+  musicSongs.forEach(function(song){
     var card = document.createElement("div"); card.className = "song";
     var img = document.createElement("img");
     img.alt = "《" + song.name + "》封面"; img.loading = "lazy";
@@ -3763,11 +3825,14 @@ function musicRender(songs){
     var main = document.createElement("div"); main.className = "song-main";
     main.innerHTML = '<span class="song-badge"></span><div class="song-name"></div>' +
       '<div class="song-artist"></div>';
-    main.querySelector(".song-badge").textContent = song.platform;
+    main.querySelector(".song-badge").textContent =
+      song.platform + " · " + musicSongQualityLabel(song);
     main.querySelector(".song-name").textContent = song.name;
     main.querySelector(".song-artist").textContent = song.artist;
     var audio = document.createElement("audio");
-    audio.controls = true; audio.preload = "none"; audio.src = song.url;
+    audio.controls = true; audio.preload = "none"; audio.src = musicSongUrl(song);
+    song._badge = main.querySelector(".song-badge");
+    song._audio = audio;
     var btn = document.createElement("button");
     btn.type = "button"; btn.className = "song-dl"; btn.textContent = "下载这首歌";
     btn.onclick = function(){ musicDownload(song, btn); };
@@ -3776,7 +3841,7 @@ function musicRender(songs){
     box.appendChild(card);
   });
 }
-/* 网易云点歌搜索：b 为第几首，并行取前 6 首，直链走 Meting 免费通道 */
+/* 网易云点歌搜索：b 为第几首，并行取前 6 首，直链走 Meting 免费通道，br 决定音质档位 */
 function musicSearchNetease(q){
   var jobs = [1,2,3,4,5,6].map(function(b){
     return wmFetch("https://api.suyanw.cn/api/wy.php?msg=" + encodeURIComponent(q) + "&b=" + b, {}, 25000)
@@ -3784,25 +3849,25 @@ function musicSearchNetease(q){
       .then(function(j){
         var d = j && j.data;
         if(!d || !d.song_id) return null;
-        return {platform: "网易云音乐", name: d.song_name || q, artist: d.singer || "",
-          pic: d.album_pic || "",
-          url: "https://api.qijieya.cn/meting/?server=netease&type=url&id=" + d.song_id};
+        return {platform: "网易云音乐", source: "netease", id: d.song_id,
+          name: d.song_name || q, artist: d.singer || "", pic: d.album_pic || "", url: ""};
       }).catch(function(){ return null; });
   });
   return Promise.all(jobs);
 }
-/* 酷我点歌搜索：b 为第几首，返回文本里带直链 */
+/* 酷我点歌搜索：b 为第几首，返回文本里带直链（实测完整版为标准 128k）。
+   588957081.mp3 是酷我 11 秒试听占位文件，实测多首歌都返回它，直接过滤不冒充完整版 */
 function musicSearchKuwo(q){
   var jobs = [1,2,3,4,5,6].map(function(b){
     return wmFetch("https://api.suyanw.cn/api/kw.php?msg=" + encodeURIComponent(q) + "&b=" + b, {}, 25000)
       .then(function(r){ return r.text(); })
       .then(function(t){
         var url = (t.match(/https?:\/\/[^\s"'<>]+\.mp3[^\s"'<>]*/) || [])[0];
-        if(!url) return null;
+        if(!url || /\/588957081\.mp3/.test(url)) return null;
         var name = (t.match(/歌名：([^\n<]+)/) || [])[1] || q;
         var artist = (t.match(/歌手：([^\n<]+)/) || [])[1] || "";
         var pic = (t.match(/图片：(https?:\/\/[^\s"'<>]+)/) || [])[1] || "";
-        return {platform: "酷我音乐", name: name.trim(), artist: artist.trim(),
+        return {platform: "酷我音乐", source: "kuwo", name: name.trim(), artist: artist.trim(),
           pic: pic, url: url.replace(/&amp;/g, "&")};
       }).catch(function(){ return null; });
   });
@@ -3819,16 +3884,18 @@ function musicParseLink(url){
         var d = j && j.data;
         if(!d) throw new Error("empty");
         var artist = (d.artists || []).map(function(a){ return a.name; }).join(" / ");
-        return [{platform: "网易云音乐", name: d.songs_name || "网易云歌曲", artist: artist,
-          pic: d.album_blurPicUrl || "",
-          url: "https://api.qijieya.cn/meting/?server=netease&type=url&id=" + id}];
+        return [{platform: "网易云音乐", source: "netease", id: id,
+          name: d.songs_name || "网易云歌曲", artist: artist,
+          pic: d.album_blurPicUrl || "", url: ""}];
       });
   }
   if(/kuwo\.cn/.test(url)){
     id = (url.match(/play_detail\/(\d+)/) || url.match(/[?&]rid=(\d+)/) || [])[1] || "";
     if(!id) return Promise.reject(new Error("no id"));
-    return Promise.resolve([{platform: "酷我音乐", name: "酷我歌曲", artist: "点试听确认歌曲",
-      pic: "", url: "https://antiserver.kuwo.cn/anti.s?format=mp3&rid=" + id +
+    /* 酷我链接固定标准 128k：实测 192/320 降回 128k 或只给试听、无损被拒绝 */
+    return Promise.resolve([{platform: "酷我音乐", source: "kuwo", name: "酷我歌曲",
+      artist: "点试听确认歌曲", pic: "",
+      url: "https://antiserver.kuwo.cn/anti.s?format=mp3&rid=" + id +
         "&response=url&type=convert_url&br=128kmp3"}]);
   }
   return Promise.reject(new Error("unsupported"));
@@ -3864,7 +3931,8 @@ function musicSearch(){
     musicBusy = false;
     $("musicGo").disabled = false; $("musicGo").textContent = "搜索";
     if(songs && songs.length){
-      musicStatus("找到 " + songs.length + " 首公开免费歌曲，点试听确认，点「下载这首歌」保存。VIP 或版权受限的歌可能试听不了，换一首试试。");
+      musicStatus("找到 " + songs.length + " 首公开免费歌曲，当前音质「" +
+        MUSIC_QUALITY[musicQuality].label + "」（酷我为标准 128k），点试听确认，点「下载这首歌」保存。VIP 或版权受限的歌可能试听不了，换一首试试。");
       musicRender(songs);
     } else {
       musicStatus("没搜到能下载的公开免费歌曲。换个歌名试试，或粘贴网易云 / 酷我歌曲链接解析。QQ音乐、酷狗、咪咕已实测暂不可用。", true);
@@ -3875,6 +3943,30 @@ function musicSearch(){
     musicStatus("这条链接解析不了。目前只支持网易云和酷我歌曲链接，QQ音乐、酷狗、咪咕已实测暂不可用；也可以直接搜歌名。", true);
   });
 }
+/* 音质切换：已搜出的网易云歌曲直接换档（试听和下载都跟随），酷我保持标准 128k */
+$("musicQuality").addEventListener("click", function(e){
+  var btn = e.target && e.target.closest ? e.target.closest("button[data-q]") : null;
+  if(!btn) return;
+  var q = btn.getAttribute("data-q");
+  if(!MUSIC_QUALITY[q] || q === musicQuality) return;
+  musicQuality = q;
+  var btns = $("musicQuality").querySelectorAll("button[data-q]");
+  for(var i = 0; i < btns.length; i++){
+    var on = btns[i].getAttribute("data-q") === q;
+    btns[i].classList.toggle("on", on);
+    btns[i].setAttribute("aria-pressed", on ? "true" : "false");
+  }
+  musicSongs.forEach(function(song){
+    if(song._badge) song._badge.textContent =
+      song.platform + " · " + musicSongQualityLabel(song);
+    if(song._audio && song.source === "netease"){
+      var wasPlaying = !song._audio.paused;
+      song._audio.src = musicSongUrl(song);
+      if(wasPlaying) song._audio.play().catch(function(){});
+    }
+  });
+  toast("音质已切换：" + MUSIC_QUALITY[q].label + "（酷我为标准 128k）");
+});
 $("musicGo").onclick = musicSearch;
 $("musicInput").addEventListener("keydown", function(e){
   if(e.key === "Enter"){ e.preventDefault(); musicSearch(); }
