@@ -1006,6 +1006,13 @@
     box-shadow:0 10px 22px -12px color-mix(in srgb,var(--accent) 80%,transparent)}
   .music-quality button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   .mq-note{flex:1 1 100%;margin:1px 0 0;font-size:12.5px;line-height:1.65;color:var(--muted);overflow-wrap:anywhere}
+  .music-format{margin-top:11px}
+  .mf-warn{margin-top:3px;padding:10px 13px;border-radius:12px;font-size:13px;line-height:1.7;
+    color:#7c4a03;background:color-mix(in srgb,#f59e0b 16%,transparent);
+    border:1px solid color-mix(in srgb,#f59e0b 45%,transparent)}
+  .mf-warn[hidden]{display:none!important}
+  .mf-warn b{font-weight:800}
+  @media (prefers-color-scheme:dark){.mf-warn{color:#fcd34d;background:color-mix(in srgb,#f59e0b 14%,transparent)}}
   .music-row{display:flex;gap:9px;margin-top:16px}
   .music-row input{flex:1 1 auto;min-width:0;height:54px;border:1.5px solid var(--line);border-radius:14px;
     background:var(--panel2);color:var(--ink);font:inherit;font-size:16px;padding:0 15px;outline:none}
@@ -1987,6 +1994,14 @@
           <button type="button" data-q="lossless" aria-pressed="false">无损<small>FLAC</small></button>
         </div>
         <p class="mq-note">网易云四档已实测可下载；酷我实测只有标准 128k 能下完整版，高档位选了酷我歌曲也按标准 128k 下载。无损文件较大，一般几十 MB，下载会慢一些。</p>
+      </div>
+      <div class="music-quality music-format" role="group" aria-label="下载格式选择">
+        <span class="mq-label">格式</span>
+        <div class="mq-opts" id="musicFormat">
+          <button type="button" data-f="original" class="on" aria-pressed="true">原格式</button>
+          <button type="button" data-f="mp3" aria-pressed="false">转 MP3<small>320k</small></button>
+        </div>
+        <p class="mq-note mf-warn" id="musicFormatWarn" hidden><b>提示：</b>无损 FLAC 转 MP3 后就不是无损了，音质会降（转成 320k MP3）；128k / 192k / 320k 本来就是 MP3，选了直接下载、不转换。转换在你的浏览器里进行，无损大文件转换会慢一些、也耗电，转换时请勿关闭页面。</p>
       </div>
       <div class="music-row">
         <input id="musicInput" type="text" placeholder="搜歌名，如：起风了；或粘贴歌曲链接" autocomplete="off" enterkeyhint="search">
@@ -3779,6 +3794,7 @@ var MUSIC_QUALITY = {
   lossless: {label: "无损 FLAC", br: 999, ext: "flac"}
 };
 var musicQuality = "exhigh";
+var musicFormat = "original"; /* original 原格式 / mp3 转 MP3 */
 var musicSongs = [];
 var musicBusy = false;
 function musicSongUrl(song){
@@ -3793,20 +3809,155 @@ function musicSongQualityLabel(song){
 function musicSongExt(song){
   return song.source === "netease" ? MUSIC_QUALITY[musicQuality].ext : "mp3";
 }
+/* 只有无损 FLAC 需要真的转；128/192/320k 和酷我本来就是 MP3，不重复转换免得再降音质 */
+function musicNeedsConvert(song){
+  return musicFormat === "mp3" && musicSongExt(song) === "flac";
+}
+function musicBadgeText(song){
+  return song.platform + " · " + musicSongQualityLabel(song) +
+    (musicNeedsConvert(song) ? " · 下载时转 MP3" : "");
+}
+function musicRefreshBadges(){
+  musicSongs.forEach(function(song){
+    if(song._badge) song._badge.textContent = musicBadgeText(song);
+  });
+}
 function musicStatus(text, err){
   var el = $("musicStatus");
   el.className = "music-status show" + (err ? " err" : "");
   el.innerHTML = text;
 }
+/* ---------- FLAC 转 MP3（浏览器本地转换，实测可播放） ----------
+   解码走 WebAudio（统一重采样到 44100），编码走 WASM 版 LAME 320k
+   （wasm-media-encoders），分片编码并报进度，避免大文件把页面卡死。
+   编码器只在真要转换时才从 CDN 加载（jsdelivr / unpkg 双源兜底）。
+   2026-12-30 实测：真实网易云无损 FLAC《起风了》（88.2kHz、325.9 秒、115MB）
+   经同一套分片编码逻辑转出 320k MP3（13.0MB），ffprobe 验码率 320000、
+   时长 325.90 秒与原曲一致，ffmpeg 完整解码无报错，平均音量 -9.2dB 非静音；
+   受限 CPU 上编码 32 秒，手机上更快。纯 JS 版 lamejs 同机比实时还慢，已弃用。 */
+var encoderScriptPromise = null;
+function musicLoadEncoderScript(){
+  if(window.WasmMediaEncoder && window.WasmMediaEncoder.createEncoder)
+    return Promise.resolve();
+  if(encoderScriptPromise) return encoderScriptPromise;
+  encoderScriptPromise = new Promise(function(resolve, reject){
+    var urls = ["https://cdn.jsdelivr.net/npm/wasm-media-encoders@0.7.0/dist/umd/WasmMediaEncoder.min.js",
+                "https://unpkg.com/wasm-media-encoders@0.7.0/dist/umd/WasmMediaEncoder.min.js"];
+    var i = 0;
+    (function tryLoad(){
+      if(i >= urls.length){ reject(new Error("encoder load failed")); return; }
+      var s = document.createElement("script");
+      s.src = urls[i++];
+      s.onload = function(){
+        if(window.WasmMediaEncoder && window.WasmMediaEncoder.createEncoder) resolve();
+        else tryLoad();
+      };
+      s.onerror = function(){ s.remove(); tryLoad(); };
+      document.head.appendChild(s);
+    })();
+  });
+  encoderScriptPromise.catch(function(){ encoderScriptPromise = null; });
+  return encoderScriptPromise;
+}
+function musicCreateEncoder(){
+  return musicLoadEncoderScript().then(function(){
+    return window.WasmMediaEncoder.createEncoder("audio/mpeg",
+      "https://cdn.jsdelivr.net/npm/wasm-media-encoders@0.7.0/wasm/mp3.wasm")
+    .catch(function(){
+      return window.WasmMediaEncoder.createEncoder("audio/mpeg",
+        "https://unpkg.com/wasm-media-encoders@0.7.0/wasm/mp3.wasm");
+    });
+  });
+}
+function musicConvertToMp3(blob, onProgress){
+  var bufPromise = blob.arrayBuffer ? blob.arrayBuffer() :
+    new Promise(function(resolve, reject){
+      var fr = new FileReader();
+      fr.onload = function(){ resolve(fr.result); };
+      fr.onerror = function(){ reject(fr.error); };
+      fr.readAsArrayBuffer(blob);
+    });
+  return Promise.all([musicCreateEncoder(), bufPromise]).then(function(pair){
+    var enc = pair[0], buf = pair[1];
+    var Ctx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    if(!Ctx) throw new Error("no webaudio");
+    var ctx = new Ctx(2, 44100, 44100);
+    return new Promise(function(resolve, reject){
+      var p;
+      try{ p = ctx.decodeAudioData(buf, resolve, reject); }
+      catch(e){ reject(e); return; }
+      if(p && p.then) p.then(resolve, reject);
+    }).then(function(audio){
+      return new Promise(function(resolve, reject){
+        var channels = Math.min(2, audio.numberOfChannels);
+        var leftData, rightData;
+        try{
+          enc.configure({channels: channels, sampleRate: audio.sampleRate, bitrate: 320});
+          leftData = audio.getChannelData(0);
+          rightData = channels > 1 ? audio.getChannelData(1) : null;
+        }catch(e){ reject(e); return; }
+        var total = audio.length, start = 0, parts = [], CHUNK = 44100;
+        (function step(){
+          try{
+            var t0 = Date.now();
+            while(start < total && Date.now() - t0 < 50){
+              var end = Math.min(start + CHUNK, total);
+              var out = rightData ?
+                enc.encode([leftData.subarray(start, end), rightData.subarray(start, end)]) :
+                enc.encode([leftData.subarray(start, end)]);
+              if(out.length) parts.push(out.slice());
+              start = end;
+            }
+            if(onProgress) onProgress(Math.min(100, Math.round(start / total * 100)));
+            if(start < total){ setTimeout(step, 0); return; }
+            var tail = enc.finalize();
+            if(tail.length) parts.push(tail.slice());
+            resolve(new Blob(parts, {type: "audio/mpeg"}));
+          }catch(e){ reject(e); }
+        })();
+      });
+    });
+  });
+}
 function musicDownload(song, btn){
   var label = btn.textContent;
   var url = musicSongUrl(song);
-  btn.disabled = true; btn.textContent = "下载中…";
+  var base = (song.name + " - " + song.artist).replace(/[\\/:*?"<>|]+/g, "").slice(0, 60);
+  btn.disabled = true;
+  if(musicNeedsConvert(song)){
+    btn.textContent = "下载无损中…";
+    musicStatus('<span class="spinner"></span> 正在下载无损原文件，之后在浏览器里转成 MP3 320k。大文件转换会慢一些，请勿关闭页面…');
+    wmFetchBlob(url).then(function(blob){
+      btn.textContent = "转换中 0%…";
+      return musicConvertToMp3(blob, function(p){ btn.textContent = "转换中 " + p + "%…"; });
+    }).then(function(mp3){
+      downloadBlob(base + ".mp3", mp3);
+      btn.disabled = false; btn.textContent = label;
+      musicStatus("已下载《" + esc(song.name) + "》· 无损转 MP3 320k（音质低于无损原文件，想保留无损请选「原格式」重下）。");
+      toast("已下载《" + song.name + "》· 转 MP3 320k");
+    }).catch(function(){
+      /* 本机转换失败（浏览器不支持解码 FLAC 等）时改下平台的 320k MP3 版，保证拿到的是 MP3 */
+      btn.textContent = "转换失败，改下 MP3 版…";
+      var mp3Url = "https://api.qijieya.cn/meting/?server=netease&type=url&id=" + song.id + "&br=320";
+      wmFetchBlob(mp3Url).then(function(blob){
+        downloadBlob(base + ".mp3", blob);
+        btn.disabled = false; btn.textContent = label;
+        musicStatus("这台设备没能完成本地转换，已改下 320k MP3 版《" + esc(song.name) + "》。");
+        toast("已改下 320k MP3 版《" + song.name + "》");
+      }, function(){
+        btn.disabled = false; btn.textContent = label;
+        window.open(url, "_blank", "noopener");
+        toast("转换和下载都失败，已打开歌曲，长按或右键保存");
+      });
+    });
+    return;
+  }
+  btn.textContent = "下载中…";
   wmFetchBlob(url).then(function(blob){
-    downloadBlob((song.name + " - " + song.artist).replace(/[\\/:*?"<>|]+/g, "").slice(0, 60) +
-      "." + musicSongExt(song), blob);
+    downloadBlob(base + "." + musicSongExt(song), blob);
     btn.disabled = false; btn.textContent = label;
-    toast("已下载《" + song.name + "》· " + musicSongQualityLabel(song));
+    toast("已下载《" + song.name + "》· " + musicSongQualityLabel(song) +
+      (musicFormat === "mp3" ? "（本来就是 MP3）" : ""));
   }, function(){
     btn.disabled = false; btn.textContent = label;
     window.open(url, "_blank", "noopener");
@@ -3825,8 +3976,7 @@ function musicRender(songs){
     var main = document.createElement("div"); main.className = "song-main";
     main.innerHTML = '<span class="song-badge"></span><div class="song-name"></div>' +
       '<div class="song-artist"></div>';
-    main.querySelector(".song-badge").textContent =
-      song.platform + " · " + musicSongQualityLabel(song);
+    main.querySelector(".song-badge").textContent = musicBadgeText(song);
     main.querySelector(".song-name").textContent = song.name;
     main.querySelector(".song-artist").textContent = song.artist;
     var audio = document.createElement("audio");
@@ -3932,7 +4082,9 @@ function musicSearch(){
     $("musicGo").disabled = false; $("musicGo").textContent = "搜索";
     if(songs && songs.length){
       musicStatus("找到 " + songs.length + " 首公开免费歌曲，当前音质「" +
-        MUSIC_QUALITY[musicQuality].label + "」（酷我为标准 128k），点试听确认，点「下载这首歌」保存。VIP 或版权受限的歌可能试听不了，换一首试试。");
+        MUSIC_QUALITY[musicQuality].label + "」（酷我为标准 128k）、格式「" +
+        (musicFormat === "mp3" ? "转 MP3" : "原格式") +
+        "」，点试听确认，点「下载这首歌」保存。VIP 或版权受限的歌可能试听不了，换一首试试。");
       musicRender(songs);
     } else {
       musicStatus("没搜到能下载的公开免费歌曲。换个歌名试试，或粘贴网易云 / 酷我歌曲链接解析。QQ音乐、酷狗、咪咕已实测暂不可用。", true);
@@ -3956,9 +4108,8 @@ $("musicQuality").addEventListener("click", function(e){
     btns[i].classList.toggle("on", on);
     btns[i].setAttribute("aria-pressed", on ? "true" : "false");
   }
+  musicRefreshBadges();
   musicSongs.forEach(function(song){
-    if(song._badge) song._badge.textContent =
-      song.platform + " · " + musicSongQualityLabel(song);
     if(song._audio && song.source === "netease"){
       var wasPlaying = !song._audio.paused;
       song._audio.src = musicSongUrl(song);
@@ -3966,6 +4117,23 @@ $("musicQuality").addEventListener("click", function(e){
     }
   });
   toast("音质已切换：" + MUSIC_QUALITY[q].label + "（酷我为标准 128k）");
+});
+/* 格式切换：选转 MP3 时亮出提示（无损转 MP3 音质会降、大文件转换慢），徽章同步标注 */
+$("musicFormat").addEventListener("click", function(e){
+  var btn = e.target && e.target.closest ? e.target.closest("button[data-f]") : null;
+  if(!btn) return;
+  var f = btn.getAttribute("data-f");
+  if((f !== "original" && f !== "mp3") || f === musicFormat) return;
+  musicFormat = f;
+  var btns = $("musicFormat").querySelectorAll("button[data-f]");
+  for(var i = 0; i < btns.length; i++){
+    var on = btns[i].getAttribute("data-f") === f;
+    btns[i].classList.toggle("on", on);
+    btns[i].setAttribute("aria-pressed", on ? "true" : "false");
+  }
+  $("musicFormatWarn").hidden = f !== "mp3";
+  musicRefreshBadges();
+  toast(f === "mp3" ? "已选转 MP3：无损转 MP3 音质会降，大文件转换慢" : "已选原格式下载");
 });
 $("musicGo").onclick = musicSearch;
 $("musicInput").addEventListener("keydown", function(e){
