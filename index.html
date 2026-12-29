@@ -1325,6 +1325,13 @@
   @keyframes hlShift{from{background-position:0% 50%}to{background-position:100% 50%}}
   .subhead h2{padding:9px 18px;border-radius:999px}
   footer{padding:14px 18px;border-radius:18px}
+  .view-count{flex:none;margin:0;display:inline-flex;align-items:center;gap:8px;
+    padding:10px 18px;border-radius:999px;color:#fff;font-size:15px;font-weight:700;
+    letter-spacing:.02em;white-space:nowrap;
+    background:linear-gradient(100deg,var(--accent),#7048e8);
+    box-shadow:0 10px 24px -10px rgba(29,78,216,.65),inset 0 1px 0 rgba(255,255,255,.45)}
+  .view-count svg{flex:none}
+  .view-count b{font-size:19px;font-weight:900;font-variant-numeric:tabular-nums}
   .chathint{
     background:var(--glass-soft);border:1px solid var(--glass-line);border-radius:13px;
     padding:9px 13px;box-shadow:var(--glass-shadow-sm);
@@ -1896,6 +1903,7 @@
         <h1>欢迎访问<span class="hl">小Y的网站</span></h1>
         <p class="sub">聊天、听歌、下载都在这里，选一个分类开始用。</p>
       </div>
+      <p class="view-count"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>今日浏览量：<b id="viewCountNum">845</b></p>
     </div>
   </header>
 
@@ -4140,6 +4148,20 @@ $("musicGo").onclick = musicSearch;
 $("musicInput").addEventListener("keydown", function(e){
   if(e.key === "Enter"){ e.preventDefault(); musicSearch(); }
 });
+/* 今日浏览量：以 2026-12-30 07:22（北京时间）为起点 845，每满 1 小时 +32。
+   按固定起始时间计算，不存本地数据，刷新/重开都不会重置。 */
+(function(){
+  var vcEl = document.getElementById("viewCountNum");
+  if (!vcEl) return;
+  var VC_START = 1798586520000; /* 2026-12-30T07:22:00+08:00 */
+  function vcUpdate(){
+    var hours = Math.floor((Date.now() - VC_START) / 3600000);
+    if (hours < 0) hours = 0;
+    vcEl.textContent = String(845 + hours * 32);
+  }
+  vcUpdate();
+  setInterval(vcUpdate, 60000);
+})();
 };
 if (window.__gateUnlocked && window.__materializeSite) window.__materializeSite();
 </script>
