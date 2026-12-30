@@ -2852,6 +2852,179 @@
     .gate,.gate-card,.gate-card.ok .gate-cat{animation:none!important;transition:none!important}
   }
 
+  /* ============================================================
+     毛玻璃回归 + 过渡动画（2026-12-30）
+     每个页面的主框、主页卡片/搜索/顶栏、密码验证框统一毛玻璃：
+     半透明底 + backdrop 模糊 + 高光边。只给主框一层模糊，
+     框内小卡/输入框用半透明玻璃底不再叠第二层模糊；
+     背景图保持静止（不漂移），避免每帧重算模糊导致卡顿。
+     ============================================================ */
+  :root{
+    --glass:rgba(255,255,255,.55); --glass-strong:rgba(255,255,255,.72);
+    --glass-soft:rgba(255,255,255,.42); --glass-border:rgba(255,255,255,.72);
+    --glass-line:rgba(255,255,255,.55); --glass-blur:16px;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{--glass:rgba(22,29,41,.55); --glass-strong:rgba(22,29,41,.74);
+      --glass-soft:rgba(30,40,56,.46); --glass-border:rgba(255,255,255,.22);
+      --glass-line:rgba(255,255,255,.16)}
+  }
+  @media (min-width:721px) and (max-width:1100px){:root{--glass-blur:14px}}
+  @media (max-width:720px){
+    :root{--glass-blur:12px;--glass:rgba(255,255,255,.62);--glass-strong:rgba(255,255,255,.8)}
+  }
+  @media (max-width:720px) and (prefers-color-scheme:dark){
+    :root{--glass:rgba(22,29,41,.64);--glass-strong:rgba(22,29,41,.82)}
+  }
+  @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+    :root{--glass:rgba(255,255,255,.92);--glass-strong:rgba(255,255,255,.97);--glass-soft:rgba(255,255,255,.85)}
+    @media (prefers-color-scheme:dark){
+      :root{--glass:rgba(22,29,41,.93);--glass-strong:rgba(22,29,41,.97);--glass-soft:rgba(30,40,56,.88)}
+    }
+  }
+
+  /* 各页主框 + 主页元素：一层毛玻璃 */
+  .gate-card,.hero .brand,.navsearch-row,.cat-card,.wx-chip,.wx-panel,
+  .engine-menu,.subhead h2,.backbtn,footer,.chatbox,.music,.wm,
+  .conv-panel,.make-panel,.aa-panel,.dialog,.aidrop,.chathint,.toast{
+    -webkit-backdrop-filter:blur(var(--glass-blur)) saturate(1.6) brightness(1.03)!important;
+    backdrop-filter:blur(var(--glass-blur)) saturate(1.6) brightness(1.03)!important;
+    border:1px solid var(--glass-border);
+    box-shadow:var(--glass-shadow);
+    transition:transform .28s var(--ease-out),box-shadow .28s,border-color .28s,background-color .28s;
+  }
+  .chatbox,.music,.wm,.conv-panel,.make-panel,.aa-panel,.cat-card,.chathint{background:var(--glass)}
+  .hero .brand,.navsearch-row,.wx-panel,.engine-menu,.subhead h2,.backbtn,footer,
+  .dialog,.aidrop{background:var(--glass-strong)}
+  .wx-chip{background:var(--glass-strong)}
+  .navsearch-row{border-width:1.5px}
+  .navsearch-row:focus-within{background:var(--glass-strong);border-color:var(--accent);
+    box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 16%,transparent),var(--glass-shadow)}
+  .toast{background:color-mix(in srgb,var(--ink) 78%,transparent)}
+  .overlay{background:rgba(10,16,26,.38);
+    -webkit-backdrop-filter:blur(6px) saturate(1.3)!important;
+    backdrop-filter:blur(6px) saturate(1.3)!important}
+
+  /* 密码验证：整屏毛玻璃罩 + 玻璃验证框 */
+  .gate{background:rgba(236,241,247,.28);
+    -webkit-backdrop-filter:blur(18px) saturate(1.55);
+    backdrop-filter:blur(18px) saturate(1.55)}
+  @media (prefers-color-scheme:dark){.gate{background:rgba(9,13,20,.34)}}
+  @media (max-width:720px){
+    .gate{-webkit-backdrop-filter:blur(14px) saturate(1.5);backdrop-filter:blur(14px) saturate(1.5)}
+  }
+  .gate-card{
+    background:linear-gradient(135deg,rgba(255,255,255,.38),transparent 46%,
+      transparent 74%,rgba(255,255,255,.16)),var(--glass-strong);
+    border-radius:24px}
+  @media (prefers-color-scheme:dark){
+    .gate-card{background:linear-gradient(135deg,rgba(255,255,255,.14),transparent 46%,
+      transparent 74%,rgba(255,255,255,.05)),var(--glass-strong)}
+  }
+  .gate-card:focus-within{border-color:color-mix(in srgb,var(--accent) 55%,var(--glass-border));
+    box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 14%,transparent),var(--glass-shadow)}
+  .gate-q,.gate-refresh,.gate-eye{background:var(--glass-soft);border-color:var(--glass-border);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.55);
+    transition:background-color .25s,border-color .25s,color .25s,transform .18s var(--ease-out)}
+  .gate-row input{background:var(--glass-soft);border-color:var(--glass-border);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 2px 8px rgba(24,36,54,.06);
+    transition:border-color .22s,box-shadow .22s,background-color .22s}
+  .gate-row input:focus{background:var(--glass-strong);border-color:var(--accent);
+    box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 16%,transparent),
+      inset 0 1px 0 rgba(255,255,255,.6)}
+  .gate-step.ok .gate-q{background:color-mix(in srgb,var(--ok) 14%,var(--glass-soft))}
+
+  /* 框内小卡/行/输入：半透明玻璃底（不叠第二层模糊），带过渡 */
+  .song,.wm-card,.conv-tool,.make-tile,.aa-row,.aa-rail button,.mk-sec,.mk-stage,
+  .aa-result,.conv-result,.conv-file,.bubble,.msgs-empty,.filecard,.login-q,
+  .altrow,.attach-chip,.conv-stat,.aa-seg-row,.mk-slide,.conv-out,.aa-eg{
+    background:var(--glass-soft);border-color:var(--glass-line);
+    box-shadow:var(--glass-shadow-sm);
+    transition:transform .24s var(--ease-out),border-color .24s,background-color .24s,box-shadow .24s;
+  }
+  .aa-rail button.on{background:linear-gradient(120deg,#0e7490,#0891b2);border-color:transparent}
+  .msg.user .bubble{background:linear-gradient(135deg,
+      color-mix(in srgb,var(--accent) 86%,white),var(--accent) 58%,
+      color-mix(in srgb,var(--accent) 84%,#7048e8));border-color:rgba(255,255,255,.4)}
+  .conv-cat-row{transition:background-color .22s,transform .22s var(--ease-out)}
+  @media (hover:hover){
+    .conv-cat-row:hover{background:var(--glass-soft)}
+    .conv-tool:hover,.make-tile:hover,.aa-row:hover,.song:hover,.wm-card:hover,
+    .aa-rail button:not(.on):hover{border-color:var(--glass-border);background:var(--glass)}
+    .cat-card:hover{border-color:rgba(255,255,255,.95)}
+    .wx-chip:hover,.backbtn:hover{border-color:var(--accent)}
+  }
+  @media (hover:hover) and (prefers-color-scheme:dark){
+    .cat-card:hover{border-color:rgba(255,255,255,.42)}
+  }
+  .chatbox .chatpanel-head{background:var(--glass-soft);border-bottom:1px solid var(--glass-line)}
+  .chatbox .chatbar{background:var(--glass-soft);border-top:1px solid var(--glass-line)}
+  .chatbox #chatInput,.music-row input,.wm-row textarea,.conv-text,
+  .mk-input,.mk-area,.conv-opts select,.wx-city-row input{
+    background:var(--glass-soft);border-color:var(--glass-border);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 2px 8px rgba(24,36,54,.05);
+    transition:border-color .22s,box-shadow .22s,background-color .22s}
+  .chatbox #chatInput:focus,.music-row input:focus,.wm-row textarea:focus,.conv-text:focus,
+  .mk-input:focus,.mk-area:focus,.wx-city-row input:focus{
+    background:var(--glass-strong);border-color:var(--accent);
+    box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 15%,transparent),
+      inset 0 1px 0 rgba(255,255,255,.6)}
+  .clip-studio{background:rgba(16,19,27,.88);border-color:rgba(255,255,255,.16);
+    box-shadow:var(--glass-shadow)}
+  .cat-tags i,.wm-platforms span,.music-platforms span,.conv-tool .ct-tags i{
+    background:var(--glass-soft);border-color:var(--glass-line)}
+
+  /* 页面切换过渡：滑入 + 轻缩放，框内条目依次浮现 */
+  .view.view-enter-forward{animation:viewEnterF .48s var(--ease-out) both}
+  .view.view-enter-back{animation:viewEnterB .48s var(--ease-out) both}
+  .view.view-exit-forward{animation:viewExitF .18s ease-in both}
+  .view.view-exit-back{animation:viewExitB .18s ease-in both}
+  @keyframes viewEnterF{from{opacity:0;transform:translateX(min(44px,9vw)) scale(.992)}}
+  @keyframes viewEnterB{from{opacity:0;transform:translateX(max(-44px,-9vw)) scale(.992)}}
+  @keyframes viewExitF{to{opacity:0;transform:translateX(max(-26px,-6vw)) scale(.996)}}
+  @keyframes viewExitB{to{opacity:0;transform:translateX(min(26px,6vw)) scale(.996)}}
+  .view.view-enter-forward .conv-tool,.view.view-enter-back .conv-tool,
+  .view.view-enter-forward .make-tile,.view.view-enter-back .make-tile,
+  .view.view-enter-forward .aa-row,.view.view-enter-back .aa-row,
+  .view.view-enter-forward .conv-cat-row,.view.view-enter-back .conv-cat-row{
+    animation:viewItemIn .46s var(--ease-out) both}
+  .view.view-enter-forward .conv-tool:nth-child(2),.view.view-enter-back .conv-tool:nth-child(2),
+  .view.view-enter-forward .make-tile:nth-child(2),.view.view-enter-back .make-tile:nth-child(2),
+  .view.view-enter-forward .aa-row:nth-child(2),.view.view-enter-back .aa-row:nth-child(2),
+  .view.view-enter-forward .conv-cat-row:nth-child(2),.view.view-enter-back .conv-cat-row:nth-child(2){animation-delay:.06s}
+  .view.view-enter-forward .conv-tool:nth-child(3),.view.view-enter-back .conv-tool:nth-child(3),
+  .view.view-enter-forward .make-tile:nth-child(3),.view.view-enter-back .make-tile:nth-child(3),
+  .view.view-enter-forward .aa-row:nth-child(3),.view.view-enter-back .aa-row:nth-child(3),
+  .view.view-enter-forward .conv-cat-row:nth-child(3),.view.view-enter-back .conv-cat-row:nth-child(3){animation-delay:.12s}
+  .view.view-enter-forward .conv-tool:nth-child(4),.view.view-enter-back .conv-tool:nth-child(4),
+  .view.view-enter-forward .make-tile:nth-child(4),.view.view-enter-back .make-tile:nth-child(4),
+  .view.view-enter-forward .aa-row:nth-child(4),.view.view-enter-back .aa-row:nth-child(4),
+  .view.view-enter-forward .conv-cat-row:nth-child(4),.view.view-enter-back .conv-cat-row:nth-child(4){animation-delay:.18s}
+  .view.view-enter-forward .conv-tool:nth-child(n+5),.view.view-enter-back .conv-tool:nth-child(n+5),
+  .view.view-enter-forward .make-tile:nth-child(n+5),.view.view-enter-back .make-tile:nth-child(n+5),
+  .view.view-enter-forward .aa-row:nth-child(n+5),.view.view-enter-back .aa-row:nth-child(n+5),
+  .view.view-enter-forward .conv-cat-row:nth-child(n+5),.view.view-enter-back .conv-cat-row:nth-child(n+5){animation-delay:.24s}
+  .wx-panel.wx-open,.engine-menu{animation:dropIn .28s var(--ease-out) both}
+  .engine-btn{background:var(--glass-soft);border-color:var(--glass-line)}
+  /* 顶栏带毛玻璃后，手机端 fixed 天气面板以顶栏为参照系，坐标相应补偿 */
+  @media (max-width:720px){
+    .wx-panel{left:0;right:0;top:calc(62px + env(safe-area-inset-top,0px))}
+  }
+
+  @media (prefers-reduced-motion:reduce){
+    .gate-card,.hero .brand,.navsearch-row,.cat-card,.wx-chip,.wx-panel,.engine-menu,
+    .subhead h2,.backbtn,footer,.chatbox,.music,.wm,.conv-panel,.make-panel,.aa-panel,
+    .dialog,.aidrop,.chathint,.toast,.song,.wm-card,.conv-tool,.make-tile,.aa-row,
+    .aa-rail button,.mk-sec,.mk-stage,.aa-result,.conv-result,.bubble,.gate-q,
+    .gate-refresh,.gate-eye,.gate-row input,.conv-cat-row{
+      transition:none!important}
+    .view.view-enter-forward .conv-tool,.view.view-enter-back .conv-tool,
+    .view.view-enter-forward .make-tile,.view.view-enter-back .make-tile,
+    .view.view-enter-forward .aa-row,.view.view-enter-back .aa-row,
+    .view.view-enter-forward .conv-cat-row,.view.view-enter-back .conv-cat-row,
+    .wx-panel.wx-open,.engine-menu{animation:none!important}
+  }
+
 </style>
 
 </head>
