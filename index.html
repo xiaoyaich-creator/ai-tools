@@ -3073,6 +3073,237 @@
     .wx-panel.wx-open,.engine-menu{animation:none!important}
   }
 
+  /* ============================================================
+     全部六个分类统一液态玻璃（2026-12-30）
+     和密码验证框同一套效果，落到每个分类的框本身上：
+     对话 / 音乐 / 去水印 / 转化 / 制作 / AI 自动，
+     含主页六张分类卡、每个分类的主框、选项框、填数字/文字的
+     输入框、拖放区、结果卡。背景图保持清晰，不模糊背景图。
+     做法：半透明底 + 斜向镜面高光 + 顶部高光边 + 框内 backdrop
+     模糊（只在选项/输入框上，手机端减小模糊半径防卡）；
+     选中态与主按钮保留原色，只叠高光，不丢状态辨识。
+     ============================================================ */
+  :root{
+    --liq-bg:rgba(255,255,255,.34);
+    --liq-bg-hover:rgba(255,255,255,.5);
+    --liq-bg-focus:rgba(255,255,255,.58);
+    --liq-border:rgba(255,255,255,.72);
+    --liq-border-hover:rgba(255,255,255,.95);
+    --liq-sheen:linear-gradient(135deg,rgba(255,255,255,.5),rgba(255,255,255,.08) 42%,transparent 62%,rgba(255,255,255,.22));
+    --liq-shadow:inset 0 1px 0 rgba(255,255,255,.85),inset 0 -1px 0 rgba(255,255,255,.28),
+      inset 1px 0 0 rgba(255,255,255,.35),0 10px 24px -14px rgba(24,36,54,.45);
+    --liq-blur:9px;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --liq-bg:rgba(30,40,56,.4);
+      --liq-bg-hover:rgba(30,40,56,.56);
+      --liq-bg-focus:rgba(30,40,56,.66);
+      --liq-border:rgba(255,255,255,.24);
+      --liq-border-hover:rgba(255,255,255,.45);
+      --liq-sheen:linear-gradient(135deg,rgba(255,255,255,.2),rgba(255,255,255,.04) 42%,transparent 62%,rgba(255,255,255,.08));
+      --liq-shadow:inset 0 1px 0 rgba(255,255,255,.32),inset 0 -1px 0 rgba(255,255,255,.1),
+        inset 1px 0 0 rgba(255,255,255,.14),0 10px 24px -14px rgba(0,0,0,.65);
+    }
+  }
+  @media (max-width:720px){:root{--liq-blur:7px}}
+
+  /* ---- 每个分类的主框 + 主页分类卡：液态镜面高光 ---- */
+  .cat-card,.chatbox,.music,.wm,.conv-panel,.make-panel,.aa-panel,
+  .aidrop,.dialog,.engine-menu,.wx-panel,.chathint{
+    background-image:var(--liq-sheen);
+  }
+  .cat-card,.chatbox,.music,.wm,.conv-panel,.make-panel,.aa-panel{background-color:var(--glass)}
+  .aidrop,.dialog,.engine-menu,.wx-panel{background-color:var(--glass-strong)}
+  .cat-ico,.cc-ico,.ct-ico,.aa-ico{
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -8px 16px rgba(0,0,0,.16),
+      0 12px 24px -12px rgba(24,36,54,.55)}
+
+  /* ---- 选项框 / 输入框（框内液态玻璃 + backdrop 模糊）----
+     对话：AI 选择、上传、输入框、清空、AI 列表、备选行、消息操作
+     音乐：音质/格式选项、搜索框；去水印：粘贴、输入框、勾选
+     转化：大类行、工具行、返回、选项钮、数字/文字/下拉输入
+     制作：工具瓷砖、返回、选项小钮、文字/数字/下拉输入
+     AI 自动：分类栏、工具行、返回、示例钮、文字/数字/下拉输入
+     主页：搜索引擎选项；天气：城市输入与按钮 */
+  .aisel,.attachbtn,.chatbox #chatInput,.chatpanel-head button,
+  .aiitem,.altrow,.msg-actions button,.msg-actions a,.btn-ghost,
+  .music-quality button,.music-row input,
+  .wm-paste,.wm-row textarea,.wm-all,
+  .conv-cat-row,.conv-tool,.conv-back,.conv-opts button.co,.conv-ghost,.conv-copy,
+  .make-tile,.make-back,.mk-chips button,.mk-ghost,
+  .aa-rail button,.aa-row,.aa-back,.aa-eg,.aa-seg-toggle,
+  .engine-btn,.engine-menu button,.wx-city-row input,.wx-city-row button,.wx-refresh,
+  .conv-panel input[type="text"],.conv-panel input[type="number"],
+  .conv-panel input[type="datetime-local"],.conv-panel input[type="date"],
+  .conv-panel input[type="time"],.conv-panel select,.conv-panel textarea,
+  .make-panel input[type="text"],.make-panel input[type="number"],
+  .make-panel input[type="datetime-local"],.make-panel input[type="date"],
+  .make-panel input[type="time"],.make-panel select,.make-panel textarea,
+  .aa-panel input[type="text"],.aa-panel input[type="number"],
+  .aa-panel input[type="datetime-local"],.aa-panel input[type="date"],
+  .aa-panel input[type="time"],.aa-panel select,.aa-panel textarea,
+  .mk-input,.mk-area,.mk-select,.conv-text{
+    background-color:var(--liq-bg);
+    background-image:var(--liq-sheen);
+    -webkit-backdrop-filter:blur(var(--liq-blur)) saturate(1.65) brightness(1.05);
+    backdrop-filter:blur(var(--liq-blur)) saturate(1.65) brightness(1.05);
+    border:1px solid var(--liq-border);
+    box-shadow:var(--liq-shadow);
+    transition:transform .22s var(--ease-out),background-color .22s,border-color .22s,
+      box-shadow .22s,color .22s;
+  }
+  /* 输入框边框略粗，和验证框的填数字框一致 */
+  .chatbox #chatInput,.music-row input,.wm-row textarea,.conv-text,
+  .mk-input,.mk-area,.mk-select,
+  .conv-panel input[type="text"],.conv-panel input[type="number"],
+  .conv-panel input[type="datetime-local"],.conv-panel select,.conv-panel textarea,
+  .make-panel input[type="text"],.make-panel input[type="number"],
+  .make-panel input[type="datetime-local"],.make-panel select,.make-panel textarea,
+  .aa-panel input[type="text"],.aa-panel input[type="number"],
+  .aa-panel input[type="datetime-local"],.aa-panel select,.aa-panel textarea,
+  .wx-city-row input{border-width:1.5px}
+  .aiitem{margin:2px 0}
+  .engine-menu button{margin:2px 0}
+  .conv-dir{background:transparent;border-color:var(--liq-border);box-shadow:var(--liq-shadow)}
+  .conv-cat-row{border:0;border-bottom:1px solid var(--liq-border)}
+  .conv-cat-row:last-child{border-bottom:0}
+  .wm-all{border-radius:999px;padding:0 14px}
+  .check{
+    background-color:var(--liq-bg);background-image:var(--liq-sheen);
+    border:1px solid var(--liq-border);border-radius:999px;padding:6px 13px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.6);
+    -webkit-backdrop-filter:blur(var(--liq-blur)) saturate(1.6);
+    backdrop-filter:blur(var(--liq-blur)) saturate(1.6)}
+  /* 滑杆 / 颜色框：玻璃胶囊底（颜色本身不改） */
+  .conv-panel input[type="range"],.make-panel input[type="range"],
+  .aa-panel input[type="range"]{
+    background-color:var(--liq-bg);background-image:var(--liq-sheen);
+    border:1px solid var(--liq-border);border-radius:999px;padding:0 10px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.6)}
+  .conv-opts input[type="color"],.mk-color{
+    background-color:var(--liq-bg);border:1.5px solid var(--liq-border);
+    box-shadow:var(--liq-shadow)}
+  .mk-swatches button{box-shadow:inset 0 1px 0 rgba(255,255,255,.55),
+    inset 0 -6px 12px rgba(0,0,0,.14),0 8px 18px -10px rgba(24,36,54,.5)}
+
+  /* ---- 框内卡片 / 行 / 结果区：同一套液态玻璃面 ---- */
+  .song,.wm-card,.wm-selbar,.bubble,.msgs-empty,.filecard,.login-q,
+  .attach-chip,.attach-tray,.returnbar,.msg-att-file,
+  .music-platforms span,.wm-platforms span,.cat-tags i,.conv-tool .ct-tags i,
+  .conv-drop,.conv-file,.conv-result,.conv-out,.conv-stat,.conv-unavail,
+  .mk-drop,.mk-sec,.mk-stage,.mk-slide,.mk-doc-preview,.make-unavail,
+  .aa-result,.aa-seg-row,.aa-unavail,.aa-note,.wx-day{
+    background-color:var(--liq-bg);
+    background-image:var(--liq-sheen);
+    border:1px solid var(--liq-border);
+    box-shadow:var(--liq-shadow);
+    transition:transform .22s var(--ease-out),background-color .22s,border-color .22s,box-shadow .22s;
+  }
+  .conv-drop,.mk-drop,.conv-unavail,.make-unavail,.aa-unavail,.msgs-empty{border-style:dashed;border-width:1.5px}
+  .msg.user .bubble{background-image:linear-gradient(135deg,rgba(255,255,255,.32),transparent 55%);
+    border-color:rgba(255,255,255,.45)}
+  .chatbox .chatpanel-head,.chatbox .chatbar{
+    background-color:var(--liq-bg);background-image:var(--liq-sheen)}
+  .chatbox .chatpanel-head{border-bottom:1px solid var(--liq-border)}
+  .chatbox .chatbar{border-top:1px solid var(--liq-border)}
+  .aidrop-head{border-bottom-color:var(--liq-border)}
+  .conv-progress,.mk-progress{
+    background-color:var(--liq-bg);border:1px solid var(--liq-border);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
+  .mk-canvas-wrap{background-color:var(--liq-bg);background-image:var(--liq-sheen);
+    border:1px solid var(--liq-border);box-shadow:var(--liq-shadow)}
+
+  /* ---- 主按钮：保留原色，叠液态高光边 ---- */
+  .sendbtn,.btn-primary,.music-go,.wm-go,.wm-dlsel,.wm-dlone,.song-dl,
+  .conv-go,.conv-dl,.mk-go,.mk-dl,.ns-go,.gate-submit{
+    border:1px solid rgba(255,255,255,.42);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -8px 16px rgba(0,0,0,.14),
+      0 12px 24px -13px rgba(24,36,54,.55);
+  }
+
+  /* ---- 选中态：保留原色辨识，只叠高光 ---- */
+  .music-quality button.on,.mk-chips button.on,.conv-opts button.co.on{
+    background-color:var(--accent);
+    background-image:linear-gradient(135deg,rgba(255,255,255,.34),transparent 55%);
+    border-color:rgba(255,255,255,.45);color:var(--accent-ink)}
+  .aa-rail button.on{
+    background-image:linear-gradient(135deg,rgba(255,255,255,.3),transparent 55%),
+      linear-gradient(120deg,#0e7490,#0891b2);
+    border-color:rgba(255,255,255,.4)}
+  .engine-menu button.on,.aiitem.cur{
+    background-color:color-mix(in srgb,var(--accent) 14%,var(--liq-bg));
+    border-color:color-mix(in srgb,var(--accent) 45%,var(--liq-border))}
+  .aa-seg-toggle{
+    background-color:color-mix(in srgb,var(--ok) 16%,var(--liq-bg));
+    border-color:color-mix(in srgb,var(--ok) 55%,var(--liq-border))}
+  .aa-seg-row.off .aa-seg-toggle{background-color:var(--liq-bg);border-color:var(--liq-border)}
+
+  /* ---- 剪辑台（制作 / AI 自动里的深色编辑器）：深色液态玻璃 ---- */
+  .clip-studio{
+    background-image:linear-gradient(135deg,rgba(255,255,255,.1),transparent 46%,transparent 74%,rgba(255,255,255,.04));
+    border-color:rgba(255,255,255,.18);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 18px 40px -18px rgba(0,0,0,.7)}
+  .clip-sec,.clip-timeline,.clip-modes button,.clip-monitor{
+    background-color:rgba(255,255,255,.055);
+    background-image:linear-gradient(135deg,rgba(255,255,255,.13),transparent 55%);
+    border:1px solid rgba(255,255,255,.16);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 10px 24px -14px rgba(0,0,0,.7);
+    -webkit-backdrop-filter:blur(var(--liq-blur)) saturate(1.4);
+    backdrop-filter:blur(var(--liq-blur)) saturate(1.4)}
+  .clip-sec .mk-input,.clip-sec .mk-area,.clip-sec .mk-select,
+  .clip-sec .mk-chips button,.clip-sec .mk-drop,.clip-track-head .clip-sel,
+  .clip-export .mk-ghost{
+    background-color:rgba(255,255,255,.07);
+    background-image:linear-gradient(135deg,rgba(255,255,255,.14),transparent 55%);
+    border-color:rgba(255,255,255,.2);color:#e8ecf4;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 8px 20px -13px rgba(0,0,0,.7)}
+  .clip-sec .mk-chips button{color:#aeb9cf}
+  .clip-sec .mk-input:focus,.clip-sec .mk-area:focus,.clip-sec .mk-select:focus{
+    background-color:rgba(255,255,255,.12);border-color:#f59e0b}
+  .clip-sec .mk-chips button.on,.clip-modes button.on{
+    background-color:rgba(245,158,11,.2);
+    background-image:linear-gradient(135deg,rgba(255,255,255,.22),transparent 55%);
+    border-color:#f59e0b;color:#fde68a}
+  .clip-seg{
+    background-image:linear-gradient(135deg,rgba(255,255,255,.2),transparent 55%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+  .clip-result{
+    background-image:linear-gradient(135deg,rgba(255,255,255,.14),transparent 55%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+  .clip-studio .mk-progress{background-color:rgba(255,255,255,.07);border-color:rgba(255,255,255,.16)}
+
+  /* ---- 悬停 / 聚焦 ---- */
+  @media (hover:hover){
+    .aisel:hover,.attachbtn:hover,.aiitem:hover,.altrow:hover,
+    .music-quality button:not(.on):hover,.wm-paste:hover,.wm-all:hover,
+    .conv-cat-row:hover,.conv-tool:hover,.conv-back:hover,.conv-ghost:hover,.conv-copy:hover,
+    .make-tile:hover,.make-back:hover,.mk-chips button:not(.on):hover,.mk-ghost:hover,
+    .aa-rail button:not(.on):hover,.aa-row:hover,.aa-back:hover,.aa-eg:hover,
+    .engine-btn:hover,.engine-menu button:hover,.btn-ghost:hover,
+    .song:hover,.wm-card:hover,.check:hover{
+      background-color:var(--liq-bg-hover);border-color:var(--liq-border-hover)}
+    .conv-drop:hover,.mk-drop:hover{border-color:var(--accent);background-color:var(--liq-bg-hover)}
+    .chatpanel-head button:hover{border-color:#dc2626}
+  }
+  .conv-drop.drag,.mk-drop.drag{border-color:var(--accent);background-color:var(--liq-bg-focus)}
+  .chatbox #chatInput:focus,.music-row input:focus,.wm-row textarea:focus,
+  .conv-text:focus,.mk-input:focus,.mk-area:focus,.mk-select:focus,
+  .conv-panel input:focus,.conv-panel select:focus,.conv-panel textarea:focus,
+  .make-panel input:focus,.make-panel select:focus,.make-panel textarea:focus,
+  .aa-panel input:focus,.aa-panel select:focus,.aa-panel textarea:focus,
+  .wx-city-row input:focus{
+    background-color:var(--liq-bg-focus);border-color:var(--accent);outline:none;
+    box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 16%,transparent),
+      inset 0 1px 0 rgba(255,255,255,.7)}
+
+  @media (prefers-reduced-motion:reduce){
+    .aisel,.attachbtn,.aiitem,.altrow,.music-quality button,.wm-paste,.wm-all,
+    .conv-cat-row,.conv-tool,.make-tile,.mk-chips button,.aa-rail button,.aa-row,
+    .aa-eg,.engine-menu button,.song,.wm-card,.bubble,.mk-sec,.aa-result,.check{
+      transition:none!important}
+  }
+
 </style>
 
 </head>
