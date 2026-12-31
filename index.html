@@ -3642,7 +3642,7 @@
         <span class="cat-ico" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg></span>
         <span class="cat-title">去水印</span>
         <span class="cat-desc">粘贴分享链接，解析出无水印原图、原视频，预览勾选后下载。</span>
-        <span class="cat-tags"><i>抖音</i><i>快手</i><i>B站</i><i>微博</i><i>TikTok</i><i>西瓜视频</i><i>今日头条</i></span>
+        <span class="cat-tags"><i>抖音</i><i>快手</i><i>小红书</i><i>B站</i><i>微博</i><i>TikTok</i><i>西瓜视频</i><i>今日头条</i></span>
         <span class="cat-go">去解析 →</span>
       </button>
       <button type="button" class="cat-card cat-conv" data-go="conv">
@@ -3771,7 +3771,7 @@
       <span class="ok">抖音 · 已实测可用</span><span class="ok">快手 · 已实测可用</span>
       <span class="ok">B站 · 已实测可用</span><span class="ok">微博 · 已实测可用</span>
       <span class="ok">TikTok · 已实测可用</span><span class="ok">西瓜视频 · 已实测可用</span>
-      <span class="ok">今日头条 · 已实测可用</span><span class="no">小红书 · 实测暂不可用</span>
+      <span class="ok">今日头条 · 已实测可用</span><span class="ok">小红书 · 已实测可用</span>
     </div>
     <div class="wm-row">
       <textarea id="wmInput" rows="2" aria-label="分享链接或分享文案" placeholder="粘贴分享链接或整段分享文案，如：7.43 复制打开抖音，看看【…】 https://v.douyin.com/xxxx/"></textarea>
@@ -3780,7 +3780,7 @@
         <button type="button" class="wm-paste" id="wmPaste">粘贴剪贴板</button>
       </div>
     </div>
-    <p class="wm-note">私密或仅好友可见的内容解析不了；结果有时效，出来后尽快下载。西瓜视频和今日头条走免费通道，每天次数有限，失败时隔天再试。小红书已用真实链接多次实测暂不可用，粘贴后会尝试解析但大概率失败。下载内容请尊重原作者版权。</p>
+    <p class="wm-note">私密或仅好友可见的内容解析不了；结果有时效，出来后尽快下载。西瓜视频和今日头条走免费通道，每天次数有限，失败时隔天再试。小红书请粘贴作品的完整链接（在小红书里打开作品后复制，链接里带 xsec_token）；xhslink 短链会先尝试展开，展开不了时请换完整长链再粘。下载内容请尊重原作者版权。</p>
     <div class="wm-status" id="wmStatus" aria-live="polite"></div>
     <div class="wm-result" id="wmResult"></div>
   </section>
@@ -5191,7 +5191,7 @@ function wmPlatform(url){
   var map = [
     [["douyin.com", "iesdouyin.com"], "抖音"],
     [["kuaishou.com", "gifshow.com", "chenzhongtech.com"], "快手"],
-    [["xiaohongshu.com", "xhslink.com", "rednote.com"], "小红书"],
+    [["xiaohongshu.com", "xhslink.com", "xhslink.cn", "rednote.com"], "小红书"],
     [["bilibili.com", "b23.tv"], "B 站"],
     [["weibo.com", "weibo.cn"], "微博"],
     [["tiktok.com"], "TikTok"],
@@ -5211,6 +5211,15 @@ function wmPlatform(url){
     }
   }
   return h || "未知平台";
+}
+/* 分享文案里可能混着别的链接：有小红书链接时优先取它 */
+function wmExtractXhsUrl(text){
+  var all = String(text || "").match(/https?:\/\/[^\s，。；、"'<>）)】\]]+/gi) || [];
+  for(var i = 0; i < all.length; i++){
+    var u = all[i].replace(/[.,;]+$/, "");
+    if(wmPlatform(u) === "小红书") return u;
+  }
+  return "";
 }
 function wmFetch(url, opts, ms){
   opts = opts || {};
@@ -5238,8 +5247,8 @@ function wmClean(u){
        .replace(/\\u0026/g, "&").replace(/&amp;/g, "&").trim();
   if(u.indexOf("//") === 0) u = "https:" + u;
   if(!/^https?:\/\//i.test(u)) return "";
-  /* 小红书等图床的缩放参数去掉，拿原图 */
-  if(/sns-webpic|xhscdn/.test(u)) u = u.split("?")[0];
+  /* 小红书图床的缩放参数去掉，拿原图；视频直链在 xhscdn 上带签名参数，不能去掉 */
+  if(/sns-webpic/.test(u)) u = u.split("?")[0];
   /* 微博缩略图换原图 */
   u = u.replace(/(sinaimg\.cn)\/(thumb\d+|mw\d+|orj\d+|square|bmiddle|wap\d+)\//, "$1/original/");
   /* B 站封面去掉 @缩放后缀 */
@@ -5398,6 +5407,97 @@ function wmJiejing(url, out){
       if(!out.items.length) throw new Error("jiejing no media");
     });
 }
+/* 引擎 7：小红书（自建后端，公网实测完整长链返回 200 含下载地址）。
+   接口 CORS 只放行 hanbaoai.top / www.hanbaoai.top，Space 预览域名调用会被
+   浏览器拦，这不代表接口坏了，同步到正式站后才通。xhslink 短链在后端服务器
+   上打不开，先在浏览器里展开成带 xsec_token 的长链再调接口。 */
+var WM_XHS_LONG_GUIDE = "请在小红书里打开这个作品，点分享复制完整链接（链接里带 xsec_token 的长链）再粘贴进来。";
+function wmXhsError(msg){
+  var e = new Error(msg);
+  e.userMsg = msg;
+  return e;
+}
+function wmXhsHost(url){
+  try{ return new URL(url).hostname.toLowerCase(); }catch(e){ return ""; }
+}
+function wmXhsIsShort(url){
+  var h = wmXhsHost(url);
+  return h === "xhslink.com" || h.slice(-12) === ".xhslink.com" ||
+         h === "xhslink.cn" || h.slice(-11) === ".xhslink.cn";
+}
+function wmXhsIsLong(url){
+  return /(^|\.)(xiaohongshu\.com|rednote\.com)$/.test(wmXhsHost(url));
+}
+function wmXhsExpand(url){
+  function check(r){
+    var u = (r && r.url) || "";
+    if(u && wmXhsIsLong(u)) return u;
+    throw wmXhsError("这个 xhslink 短链没展开成功：短链在解析服务器上打不开。" + WM_XHS_LONG_GUIDE);
+  }
+  return wmFetch(url, {redirect: "follow"}, 10000).then(check, function(){
+    return wmFetch(url, {redirect: "follow", mode: "no-cors"}, 10000).then(check);
+  });
+}
+function wmXhsType(u, workType, count){
+  var x = String(u).toLowerCase(), t = String(workType || "");
+  if(/\.(mp4|mov|webm|m4v)(\?|#|$)/.test(x) || /sns-video/.test(x)) return "video";
+  if(/\.(jpe?g|png|webp|gif|heic)(\?|#|$)/.test(x) || /sns-webpic|ci\.xiaohongshu/.test(x)) return "image";
+  if(/\.(mp3|m4a|aac)(\?|#|$)/.test(x)) return "audio";
+  if(/视频/.test(t)) return "video";
+  if(/图/.test(t)) return "image";
+  return count > 1 ? "image" : "video";
+}
+function wmXiaohongshu(url, out){
+  var ready = wmXhsIsShort(url) ? wmXhsExpand(url) : Promise.resolve(url);
+  return ready.then(function(longUrl){
+    return wmFetch("https://hanbao-xhs.go.altare.global/xhs", {
+        method: "POST", headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({url: longUrl})
+      }, 60000)
+      .then(function(r){
+        return r.text().then(function(txt){
+          var j = null;
+          try{ j = JSON.parse(txt); }catch(e){}
+          if(!r.ok){
+            var detail = (j && (j.message || j.detail || j.error)) || "";
+            var msg = "小红书解析失败（服务器返回 " + r.status + "）";
+            if(detail) msg += "：" + String(detail).slice(0, 120);
+            msg += "。链接可能已失效，或缺 xsec_token。" + WM_XHS_LONG_GUIDE;
+            throw wmXhsError(msg);
+          }
+          var d = j && j.data;
+          if(!d || typeof d !== "object"){
+            throw wmXhsError("小红书没解析出内容" +
+              (j && j.message ? "（" + String(j.message).slice(0, 120) + "）" : "") +
+              "。" + WM_XHS_LONG_GUIDE);
+          }
+          if(d["作品标题"] && !out.title) out.title = String(d["作品标题"]);
+          if(d["作者昵称"] && !out.author) out.author = String(d["作者昵称"]);
+          if(d["封面地址"] && !out.cover) out.cover = wmClean(String(d["封面地址"]));
+          if(d["作品描述"] && !out.desc) out.desc = String(d["作品描述"]).slice(0, 300);
+          var list = d["下载地址"];
+          if(typeof list === "string") list = [list];
+          var urls = [];
+          (list || []).forEach(function(v){
+            var u = typeof v === "string" ? v : (v && (v.url || v["下载地址"] || v.src));
+            if(u) urls.push(String(u));
+          });
+          if(!urls.length)
+            throw wmXhsError("小红书作品找到了，但没拿到下载地址，可能是私密 / 仅好友可见，或平台临时限制。换一条公开作品的完整长链重试。");
+          urls.forEach(function(u, i){
+            var type = wmXhsType(u, d["作品类型"], urls.length);
+            wmAdd(out.items, type, u,
+              type === "image" ? "原图 " + (i + 1) : type === "audio" ? "原声音乐" : "无水印视频",
+              0, "original");
+          });
+          if(!out.items.length)
+            throw wmXhsError("小红书返回的下载地址不可用。" + WM_XHS_LONG_GUIDE);
+        });
+      }, function(){
+        throw wmXhsError("没连上小红书解析服务：网络不通或服务暂时不可用，稍后再试。如果是在预览链接里打开本站，请到 hanbaoai.top 正式站使用小红书解析。");
+      });
+  });
+}
 function wmChain(first, second){
   return first.catch(function(){ return second(); });
 }
@@ -5459,7 +5559,9 @@ function wmRender(out, platform){
   var html = '<div class="wm-meta">';
   if(out.title) html += "<b>" + esc(out.title) + "</b><br>";
   html += "<span>" + esc(platform) + (out.author ? " · " + esc(out.author) : "") +
-    " · 共解析出 " + all.length + " 个无水印原文件，已在下方预览，勾选后点下载即可，不跳转</span></div>";
+    " · 共解析出 " + all.length + " 个无水印原文件，已在下方预览，勾选后点下载即可，不跳转</span>";
+  if(out.desc) html += "<br><span>" + esc(out.desc).replace(/\n/g, "<br>") + "</span>";
+  html += "</div>";
   html += '<div class="wm-selbar">' +
     '<label class="wm-all"><input type="checkbox" id="wmAll"> 全选</label>' +
     '<span class="wm-selcount" id="wmSelCount"></span>' +
@@ -5543,7 +5645,7 @@ function wmRender(out, platform){
 }
 function wmParse(){
   if(wmBusy) return;
-  var url = wmExtractUrl($("wmInput").value);
+  var url = wmExtractXhsUrl($("wmInput").value) || wmExtractUrl($("wmInput").value);
   var status = $("wmStatus");
   if(!url){
     status.className = "wm-status show err";
@@ -5559,18 +5661,20 @@ function wmParse(){
   $("wmResult").innerHTML = "";
   status.className = "wm-status show";
   status.innerHTML = '<span class="spinner"></span> 已识别为<b> ' + esc(platform) +
-    ' </b>链接，正在解析无水印原文件（取最高画质）…';
+    ' </b>链接，正在解析无水印原文件（取最高画质）…' +
+    (platform === "小红书" ? "小红书走自建解析服务，可能要等十几秒。" : "");
   var out = {title: "", author: "", cover: "", items: []};
   var jobs = [];
   if(platform === "抖音"){ jobs.push(wmXingzhige(url, out)); jobs.push(wmSuyanw(url, out)); }
   else if(platform === "TikTok") jobs.push(wmTikwm(url, out));
   else if(platform === "B 站") jobs.push(wmBugpkBili(url, out));
-  else if(platform === "快手" || platform === "微博" || platform === "小红书")
+  else if(platform === "小红书") jobs.push(wmXiaohongshu(url, out));
+  else if(platform === "快手" || platform === "微博")
     jobs.push(wmChain(wmBugpkAgg(url, out), function(){ return wmJiejing(url, out); }));
   else if(platform === "西瓜视频" || platform === "今日头条")
     jobs.push(wmChain(wmJiejing(url, out), function(){ return wmBugpkAgg(url, out); }));
   else jobs.push(wmChain(wmBugpkAgg(url, out), function(){ return wmJiejing(url, out); }));
-  var finished = false, settledCount = 0, graceTimer = null;
+  var finished = false, settledCount = 0, graceTimer = null, jobError = "";
   function finish(){
     if(finished) return;
     finished = true;
@@ -5584,18 +5688,22 @@ function wmParse(){
       wmRender(out, platform);
     } else {
       status.className = "wm-status show err";
-      status.innerHTML = "这个链接没解析出来。常见原因：内容是私密 / 仅好友可见、平台要求登录、链接已失效，或平台临时限制。换一条公开链接重试，或确认复制的是完整分享链接。";
+      if(jobError) status.textContent = jobError;
+      else status.innerHTML = "这个链接没解析出来。常见原因：内容是私密 / 仅好友可见、平台要求登录、链接已失效，或平台临时限制。换一条公开链接重试，或确认复制的是完整分享链接。";
     }
   }
   jobs.forEach(function(p){
-    p.then(function(){}, function(){}).then(function(){
+    p.then(function(){}, function(e){
+      if(e && e.userMsg && !jobError) jobError = e.userMsg;
+    }).then(function(){
       settledCount++;
       if(settledCount >= jobs.length){ finish(); return; }
       /* 已有引擎成功：再等 5 秒让其他引擎补更高画质，然后出结果，不等最慢的 */
       if(out.items.length && !graceTimer) graceTimer = setTimeout(finish, 5000);
     });
   });
-  setTimeout(finish, 45000);
+  /* 小红书要先展开短链再等自建后端，整体超时放宽 */
+  setTimeout(finish, platform === "小红书" ? 90000 : 45000);
 }
 $("wmGo").onclick = wmParse;
 $("wmInput").addEventListener("keydown", function(e){
